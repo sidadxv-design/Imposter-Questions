@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Undercover - Multiplayer Rooms</title>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            background: #111; color: white; margin: 0; padding: 15px;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh;
+        }
+        .container {
+            width: 100%; max-width: 400px; background: #1a1a1a;
+            padding: 25px; border-radius: 25px; border: 1px solid #333;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8); text-align: center;
+        }
+        h1 { color: #2ecc71; font-size: 26px; margin-bottom: 25px; }
+        h2 { color: #f1c40f; font-size: 20px; }
+        input, button {
+            width: 100%; height: 55px; border-radius: 16px; border: none;
+            margin-bottom: 12px; font-size: 16px; font-weight: 700; text-align: center;
+        }
+        input { background: #222; color: white; border: 1px solid #444; }
+        input:focus { border-color: #2ecc71; outline: none; }
+
+        .btn-create { background: #e67e22; color: white; }
+        .btn-join { background: #3498db; color: white; }
+        .btn-start { background: #2ecc71; color: white; margin-top: 15px; }
+        .btn-submit { background: #9b59b6; color: white; margin-top: 15px;}
+
+        .room-code-box {
+            background: #333; padding: 15px; border-radius: 15px;
+            font-size: 30px; letter-spacing: 5px; font-weight: 900; color: #f1c40f;
+            margin-bottom: 20px;
+        }
+        .player-list {
+            background: #222; border-radius: 12px; padding: 10px;
+            max-height: 150px; overflow-y: auto; text-align: right;
+            border: 1px solid #333;
+        }
+        .player-item { padding: 8px; border-bottom: 1px solid #333; font-size: 15px; }
+
+        .question-box {
+            background: #f1c40f; color: #111; padding: 30px 20px;
+            border-radius: 20px; font-size: 20px; font-weight: 800;
+            margin: 25px 0; line-height: 1.4;
+        }
+
+        .result-item {
+            background: #222; padding: 15px; border-radius: 12px;
+            margin-bottom: 10px; text-align: right; border-right: 4px solid #555;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div id="home-screen">
+        <h1>🕵️‍♂️ یارییا ڤەشارتی</h1>
+        <input type="text" id="my-name" placeholder="ناڤێ تە چییە؟">
+        <button class="btn-create" onclick="createRoom()">ژوورێ دروست بکە (هۆست) ➕</button>
+        <p style="color: #666; margin: 10px 0;">یان</p>
+        <input type="text" id="join-code" placeholder="کۆدێ ژوورێ بنڤیسە" maxlength="4">
+        <button class="btn-join" onclick="joinRoom()">بچە ژوورێ 🚪</button>
+    </div>
+
+    <div id="lobby-screen" class="hidden">
+        <h2 id="lobby-title">چاڤەڕێی یاریزانانین...</h2>
+        <p style="color: #aaa; font-size: 14px;">ئەڤی کۆدی بدە هەڤاڵێن خۆ:</p>
+        <div class="room-code-box" id="display-room-code">0000</div>
+
+        <div class="player-list" id="lobby-players"></div>
+
+        <button id="start-game-btn" class="btn-start hidden" onclick="startGame()">دەستپێکرن ▶️</button>
+        <p id="waiting-host-msg" class="hidden" style="color: #e67e22; margin-top: 15px;">چاڤەڕێی هۆستی بکە دا یاریێ دەستپێکەت...</p>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <h2 style="color: #2ecc71;">پسیارا تە 👁️</h2>
+        <p style="color: #aaa; font-size: 13px;">کەس نەزانیت تو چ دبینى!</p>
+
+        <div id="my-question" class="question-box"></div>
+
+        <input type="text" id="my-answer" placeholder="بەرسڤا خۆ بنڤیسە...">
+        <button class="btn-submit" onclick="submitAnswer()">بەرسڤێ فرێدە 📤</button>
+    </div>
+
+    <div id="waiting-answers-screen" class="hidden">
+        <h2>چاڤەڕێی هەمی یاریزانانین... ⏳</h2>
+        <p style="color: #aaa;">هەتا هەمی بەرسڤ نەدەن ئەنجام دیار نابن.</p>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2 style="color: #2ecc71;">ئەنجامێن دوماهیێ ✅</h2>
+
+        <div style="background: #222; padding: 15px; border-radius: 15px; margin-bottom: 20px;">
+            <p style="color: #2ecc71; margin-bottom: 5px; font-size: 14px;">پسیارا دروست ئەڤە بوو:</p>
+            <div id="final-normal-q" style="font-size: 18px; font-weight: 800;"></div>
+        </div>
+
+        <div id="results-list" style="text-align: right; max-height: 250px; overflow-y: auto;"></div>
+
+        <button id="restart-btn" class="btn-create hidden" style="margin-top: 20px;" onclick="restartGame()">گەڕەکەکا نوی 🔄</button>
+        <p id="waiting-restart-msg" class="hidden" style="color: #aaa; margin-top: 15px;">چاڤەڕێی هۆستی بە بۆ یاریەکا نوی...</p>
+    </div>
+
+</div>
+
+<script>
+    const questionsDB = [
+        { n: "د پاشەڕۆژێ دا تە دڤێت چەند زارۆک هەبن؟", i: "د پاشەڕۆژێ دا تە دڤێت چەند سەیارە هەبن؟" }
+    ];
+</script>
+
+</body>
+</html>
